@@ -1,8 +1,5 @@
-import { assertVapiWebhookReady } from "@/lib/vapi/webhook";
-import { handle } from "@/lib/http";
+import { handleVapiWebhook } from "@/lib/vapi/webhook";
 
-export async function POST() {
-  return handle(async () => {
-    assertVapiWebhookReady();
-  });
+export async function POST(request: Request) {
+  return handleVapiWebhook(request);
 }

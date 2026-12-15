@@ -12,6 +12,7 @@ export type DemoDoctor = {
   id: string;
   fullName: string;
   specialty: string;
+  email: string;
   description: string;
   /** 0 = Sunday … 6 = Saturday */
   workingDays: number[];
@@ -56,12 +57,28 @@ export const DEMO_USERS: DemoUser[] = [
     fullName: "Hira Siddiqui",
     role: "patient",
   },
+  {
+    email: "nadia@shifacare.example",
+    fullName: "Dr. Nadia Rehman",
+    role: "doctor",
+  },
+  {
+    email: "kashif@shifacare.example",
+    fullName: "Dr. Kashif Mir",
+    role: "doctor",
+  },
+  {
+    email: "amna@shifacare.example",
+    fullName: "Dr. Amna Farooq",
+    role: "doctor",
+  },
 ];
 
 export const DOCTORS: DemoDoctor[] = [
   {
     id: "a1111111-1111-4111-8111-111111111111",
     fullName: "Dr. Nadia Rehman",
+    email: "nadia@shifacare.example",
     specialty: "General Physician",
     description: "General physician for everyday adult care.",
     workingDays: [1, 2, 3, 4, 5],
@@ -72,6 +89,7 @@ export const DOCTORS: DemoDoctor[] = [
   {
     id: "a2222222-2222-4222-8222-222222222222",
     fullName: "Dr. Kashif Mir",
+    email: "kashif@shifacare.example",
     specialty: "Dentist",
     description: "Dentist for routine dental visits.",
     workingDays: [1, 3, 5],
@@ -82,6 +100,7 @@ export const DOCTORS: DemoDoctor[] = [
   {
     id: "a3333333-3333-4333-8333-333333333333",
     fullName: "Dr. Amna Farooq",
+    email: "amna@shifacare.example",
     specialty: "Paediatrician",
     description: "Paediatrician for children's appointments.",
     workingDays: [2, 4],

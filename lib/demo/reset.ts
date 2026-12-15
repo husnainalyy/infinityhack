@@ -21,12 +21,23 @@ async function findAuthUser(admin: AdminClient, email: string): Promise<User | n
 
 async function ensureAuthUser(admin: AdminClient, user: DemoUser): Promise<string> {
   const existing = await findAuthUser(admin, user.email);
-  if (existing) return existing.id;
+  if (existing) {
+    // Keep the judged credentials exact even if someone changed them.
+    const { error } = await admin.auth.admin.updateUserById(existing.id, {
+      password: DEMO_PASSWORD,
+      email_confirm: true,
+      app_metadata: { role: user.role },
+      user_metadata: { full_name: user.fullName },
+    });
+    if (error) throw new Error(`Could not update ${user.email}: ${error.message}`);
+    return existing.id;
+  }
 
   const { data, error } = await admin.auth.admin.createUser({
     email: user.email,
     password: DEMO_PASSWORD,
     email_confirm: true,
+    app_metadata: { role: user.role },
     user_metadata: { full_name: user.fullName },
   });
   if (error || !data.user) {
@@ -71,6 +82,7 @@ export async function restoreDemoDataset() {
       id: doctor.id,
       full_name: doctor.fullName,
       specialty: doctor.specialty,
+      email: doctor.email,
       description: doctor.description,
       is_active: true,
     })),

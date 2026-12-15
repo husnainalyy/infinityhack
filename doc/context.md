@@ -503,6 +503,28 @@ Add new decisions instead of silently changing the architecture.
 
 ---
 
+# 13b. Build Session Log (15 Dec 2026, Claude Code)
+
+Live tracker for the full build. Update after every step so work survives a lost session.
+
+Decisions this session:
+- AI provider is **OpenAI** (not OpenRouter). Env: `OPENAI_API_KEY`, `OPENAI_MODEL`.
+- The assistant is **Doccy**, an animated character (poses in `public/doccy/`).
+- Three agents share one appointment engine: **Chat** (text), **Voice** ("Hey Doccy" in the browser), **Calling** (Vapi web call + phone).
+- Landing page is owned by a teammate. Do not edit `components/landing/*` or `app/page.tsx`.
+
+Progress:
+- [x] Migration extended: doctor emails, `call` channel, proposal reason/channel, change-log actor role, call-log fields, atomic `confirm_appointment_proposal()` and `reception_cancel_appointment()`.
+- [x] Doctor demo logins added to `lib/demo/dataset.ts`.
+- [x] Pure rules `lib/appointments/rules.ts` + time helpers `lib/clinic/time.ts` + Roman Urdu dates. 13 unit tests pass.
+- [ ] Appointment service (DB) — in progress
+- [ ] Auth (login/logout/role routing)
+- [ ] OpenAI agent + streaming chat route
+- [ ] Doccy UI, chat, voice wake word
+- [ ] Vapi calling
+- [ ] Reception + doctor screens
+- [ ] DB setup script, README, env list
+
 # 14. Current Development State
 
 **Overall status:** Phase 1 foundation is in the repo and verified locally. Supabase is not connected.

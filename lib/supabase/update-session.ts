@@ -1,9 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "../env";
+import { homeForRole } from "../navigation";
 
+const AREAS: Array<{ prefix: string; role: string }> = [
+  { prefix: "/dashboard", role: "patient" },
+  { prefix: "/reception", role: "reception" },
+  { prefix: "/doctor", role: "doctor" },
+];
+
+/**
+ * Refreshes the Supabase session cookie and enforces role-based routing:
+ * signed-out users go to /login; a patient cannot open /reception and so on.
+ * API routes do their own checks and are not redirected here.
+ */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
+  const path = request.nextUrl.pathname;
 
   if (!isSupabaseConfigured()) {
     return supabaseResponse;
@@ -29,7 +42,32 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh the session. Role redirects belong in phase 3, after demo login works.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (path.startsWith("/api")) return supabaseResponse;
+
+  const area = AREAS.find((a) => path === a.prefix || path.startsWith(`${a.prefix}/`));
+  if (!area && path !== "/login") return supabaseResponse;
+
+  const redirectTo = (target: string) => {
+    const response = NextResponse.redirect(new URL(target, request.url));
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
+
+  if (!user) {
+    return area ? redirectTo(`/login?next=${encodeURIComponent(path)}`) : supabaseResponse;
+  }
+
+  let role = (user.app_metadata?.role as string | undefined) ?? null;
+  if (!role) {
+    const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    role = (data?.role as string | undefined) ?? "patient";
+  }
+
+  if (path === "/login") return redirectTo(homeForRole(role));
+  if (area && area.role !== role) return redirectTo(homeForRole(role));
   return supabaseResponse;
 }

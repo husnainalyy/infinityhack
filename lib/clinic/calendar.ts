@@ -62,21 +62,51 @@ export function clinicDateLabel(isoDate = getClinicToday()): string {
  * Returns YYYY-MM-DD, or null when the phrase is not a known date expression.
  */
 export function resolveClinicDate(expression: string, today = getClinicToday()): string | null {
-  const normalized = expression.trim().toLowerCase().replace(/\s+/g, " ");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(expression.trim())) return expression.trim();
+  const normalized = expression
+    .trim()
+    .toLowerCase()
+    .replace(/[.,!?]/g, "")
+    .replace(/\s+(ko|ka|ki|wala|wali)$/, "")
+    .replace(/^(this|is|on)\s+/, "")
+    .replace(/\s+/g, " ");
   const offsets: Record<string, number> = {
     today: 0,
+    aaj: 0,
+    aj: 0,
     tomorrow: 1,
     kal: 1,
     "day after tomorrow": 2,
     parson: 2,
+    parso: 2,
+    parsun: 2,
+  };
+  const urduWeekdays: Record<string, string> = {
+    itwar: "sunday",
+    itwaar: "sunday",
+    somwar: "monday",
+    peer: "monday",
+    pir: "monday",
+    mangal: "tuesday",
+    budh: "wednesday",
+    jumerat: "thursday",
+    jumeraat: "thursday",
+    juma: "friday",
+    jumma: "friday",
+    hafta: "saturday",
+    hafte: "saturday",
   };
 
   if (normalized in offsets) {
     return addDays(today, offsets[normalized]);
   }
 
-  const nextWeekday = normalized.match(/^next\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
-  const weekday = normalized.match(/^(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
+  const english = normalized.replace(
+    /\b(itwaa?r|somwar|peer|pir|mangal|budh|jumeraa?t|jumm?a|hafte|hafta)\b/,
+    (word) => urduWeekdays[word] ?? word,
+  ).replace(/^agl[ae] /, "next ");
+  const nextWeekday = english.match(/^next\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
+  const weekday = english.match(/^(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
   if (nextWeekday) {
     return upcomingWeekday(today, nextWeekday[1], true);
   }

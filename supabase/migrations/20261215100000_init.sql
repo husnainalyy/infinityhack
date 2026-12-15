@@ -7,7 +7,7 @@ create extension if not exists vector;
 
 create type public.user_role as enum ('patient', 'reception', 'doctor');
 create type public.appointment_status as enum ('BOOKED', 'CANCELLED');
-create type public.booking_channel as enum ('chat', 'voice', 'reception');
+create type public.booking_channel as enum ('chat', 'voice', 'call', 'reception');
 create type public.proposal_action as enum ('BOOK', 'RESCHEDULE', 'CANCEL');
 create type public.proposal_status as enum ('PENDING', 'CONFIRMED', 'REJECTED', 'EXPIRED', 'FAILED');
 create type public.conversation_channel as enum ('chat', 'voice');
@@ -38,6 +38,7 @@ create table public.doctors (
   id uuid primary key default gen_random_uuid(),
   full_name text not null,
   specialty text not null,
+  email text unique,
   description text,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
@@ -94,6 +95,8 @@ create table public.appointment_proposals (
   proposed_doctor_id uuid references public.doctors (id),
   proposed_start timestamptz,
   proposed_end timestamptz,
+  reason text,
+  channel public.booking_channel not null default 'chat',
   status public.proposal_status not null default 'PENDING',
   expires_at timestamptz not null,
   created_at timestamptz not null default now()
@@ -109,6 +112,7 @@ create table public.appointment_change_logs (
   old_start timestamptz,
   new_start timestamptz,
   changed_by uuid references public.profiles (id),
+  actor_role text not null default 'patient',
   channel public.booking_channel not null,
   created_at timestamptz not null default now()
 );
@@ -127,7 +131,8 @@ create index messages_conversation_created_idx
 
 create table public.call_logs (
   id uuid primary key default gen_random_uuid(),
-  vapi_call_id text,
+  vapi_call_id text unique,
+  call_type text,
   patient_id uuid references public.profiles (id),
   caller_phone text,
   verification_status text not null default 'unverified',
@@ -137,6 +142,7 @@ create table public.call_logs (
   transcript text,
   summary text,
   appointment_outcome text,
+  ended_reason text,
   created_at timestamptz not null default now()
 );
 
@@ -305,3 +311,134 @@ grant select on public.call_logs to authenticated;
 -- Clinic documents and chunks stay server-only. RLS is on and there is no client policy.
 -- Appointment writes go through server-side checks. There are no client insert policies.
 -- Demo rows are loaded by scripts/seed.ts with the service role.
+
+-- Commits one confirmed proposal in a single transaction.
+-- The partial unique index appointments_no_double_booking is the final authority:
+-- if two patients confirm the same slot at the same moment, one insert/update fails
+-- with unique_violation and that proposal is marked FAILED with code SLOT_TAKEN.
+-- Working-day, hours, slot alignment and past-date rules are checked by the
+-- application before this runs, and again here for the slot being free.
+create or replace function public.confirm_appointment_proposal(
+  p_proposal_id uuid,
+  p_patient_id uuid,
+  p_actor_role text default 'patient'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_proposal public.appointment_proposals%rowtype;
+  v_appointment public.appointments%rowtype;
+  v_old_start timestamptz;
+  v_appointment_id uuid;
+begin
+  select * into v_proposal
+  from public.appointment_proposals
+  where id = p_proposal_id
+  for update;
+
+  if not found or v_proposal.patient_id <> p_patient_id then
+    return jsonb_build_object('ok', false, 'code', 'NOT_FOUND');
+  end if;
+
+  if v_proposal.status <> 'PENDING' then
+    return jsonb_build_object('ok', false, 'code', 'NOT_PENDING', 'status', v_proposal.status);
+  end if;
+
+  if v_proposal.expires_at < now() then
+    update public.appointment_proposals set status = 'EXPIRED' where id = p_proposal_id;
+    return jsonb_build_object('ok', false, 'code', 'EXPIRED');
+  end if;
+
+  begin
+    if v_proposal.action_type = 'BOOK' then
+      insert into public.appointments (
+        patient_id, doctor_id, appointment_start, appointment_end, status, reason, booking_channel
+      ) values (
+        v_proposal.patient_id, v_proposal.proposed_doctor_id, v_proposal.proposed_start,
+        v_proposal.proposed_end, 'BOOKED', v_proposal.reason, v_proposal.channel
+      )
+      returning id into v_appointment_id;
+
+      insert into public.appointment_change_logs (appointment_id, action, old_start, new_start, changed_by, actor_role, channel)
+      values (v_appointment_id, 'BOOKED', null, v_proposal.proposed_start, p_patient_id, p_actor_role, v_proposal.channel);
+
+    elsif v_proposal.action_type = 'RESCHEDULE' then
+      select * into v_appointment
+      from public.appointments
+      where id = v_proposal.appointment_id and patient_id = p_patient_id
+      for update;
+
+      if not found or v_appointment.status <> 'BOOKED' then
+        update public.appointment_proposals set status = 'FAILED' where id = p_proposal_id;
+        return jsonb_build_object('ok', false, 'code', 'APPOINTMENT_NOT_ACTIVE');
+      end if;
+
+      v_old_start := v_appointment.appointment_start;
+      update public.appointments
+      set appointment_start = v_proposal.proposed_start,
+          appointment_end = v_proposal.proposed_end,
+          doctor_id = coalesce(v_proposal.proposed_doctor_id, doctor_id)
+      where id = v_appointment.id;
+      v_appointment_id := v_appointment.id;
+
+      insert into public.appointment_change_logs (appointment_id, action, old_start, new_start, changed_by, actor_role, channel)
+      values (v_appointment_id, 'RESCHEDULED', v_old_start, v_proposal.proposed_start, p_patient_id, p_actor_role, v_proposal.channel);
+
+    else
+      select * into v_appointment
+      from public.appointments
+      where id = v_proposal.appointment_id and patient_id = p_patient_id
+      for update;
+
+      if not found or v_appointment.status <> 'BOOKED' then
+        update public.appointment_proposals set status = 'FAILED' where id = p_proposal_id;
+        return jsonb_build_object('ok', false, 'code', 'APPOINTMENT_NOT_ACTIVE');
+      end if;
+
+      update public.appointments set status = 'CANCELLED' where id = v_appointment.id;
+      v_appointment_id := v_appointment.id;
+
+      insert into public.appointment_change_logs (appointment_id, action, old_start, new_start, changed_by, actor_role, channel)
+      values (v_appointment_id, 'CANCELLED', v_appointment.appointment_start, null, p_patient_id, p_actor_role, v_proposal.channel);
+    end if;
+  exception when unique_violation then
+    update public.appointment_proposals set status = 'FAILED' where id = p_proposal_id;
+    return jsonb_build_object('ok', false, 'code', 'SLOT_TAKEN');
+  end;
+
+  update public.appointment_proposals set status = 'CONFIRMED' where id = p_proposal_id;
+  return jsonb_build_object('ok', true, 'appointment_id', v_appointment_id, 'action', v_proposal.action_type);
+end;
+$$;
+
+-- Reception cancels a visit directly from the desk. Same transaction and log rules.
+create or replace function public.reception_cancel_appointment(
+  p_appointment_id uuid,
+  p_reception_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_appointment public.appointments%rowtype;
+begin
+  select * into v_appointment from public.appointments where id = p_appointment_id for update;
+  if not found or v_appointment.status <> 'BOOKED' then
+    return jsonb_build_object('ok', false, 'code', 'APPOINTMENT_NOT_ACTIVE');
+  end if;
+  update public.appointments set status = 'CANCELLED' where id = p_appointment_id;
+  insert into public.appointment_change_logs (appointment_id, action, old_start, new_start, changed_by, actor_role, channel)
+  values (p_appointment_id, 'CANCELLED', v_appointment.appointment_start, null, p_reception_id, 'reception', 'reception');
+  return jsonb_build_object('ok', true, 'appointment_id', p_appointment_id);
+end;
+$$;
+
+revoke execute on function public.confirm_appointment_proposal(uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function public.reception_cancel_appointment(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.confirm_appointment_proposal(uuid, uuid, text) to service_role;
+grant execute on function public.reception_cancel_appointment(uuid, uuid) to service_role;
