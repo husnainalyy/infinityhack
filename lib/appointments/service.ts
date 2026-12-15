@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { NotImplementedError } from "../errors";
 import { requireReception, requireUserId } from "../auth/session";
 import {
@@ -52,6 +53,22 @@ export async function findAppointmentForChange(input: unknown): Promise<Appointm
   parseOrThrow(findAppointmentSchema, input);
   await requireUserId();
   throw new NotImplementedError("findAppointmentForChange");
+}
+
+export async function createProposal(input: unknown): Promise<AppointmentProposal> {
+  const kind = parseOrThrow(
+    z.object({ action: z.enum(["BOOK", "RESCHEDULE", "CANCEL"]) }),
+    input,
+  );
+  if (kind.action === "BOOK") return proposeBooking(input);
+  if (kind.action === "RESCHEDULE") return proposeReschedule(input);
+  return proposeCancellation(input);
+}
+
+export async function getProposal(proposalId: string): Promise<AppointmentProposal> {
+  parseOrThrow(uuidSchema, proposalId);
+  await requireUserId();
+  throw new NotImplementedError("getProposal");
 }
 
 export async function proposeBooking(input: unknown): Promise<AppointmentProposal> {
