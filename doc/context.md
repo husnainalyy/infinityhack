@@ -520,6 +520,7 @@ Add new decisions instead of silently changing the architecture.
 - No Supabase project is linked, so login, appointments, and demo reset cannot succeed yet.
 - Appointment service functions validate input and then return `NOT_IMPLEMENTED`.
 - Chat, voice, and reception data screens are shells. They do not read or write appointments.
+- The landing page was rebuilt against `doc/design.md` and checked in the browser on 15 Dec 2026. Desktop and a 390px stack both render. Appointment copy comes from the demo seed.
 - Google sign-in and the Vapi webhook are refused until their credentials and the real integrations exist.
 - The migration and seed script have not been applied to a database.
 

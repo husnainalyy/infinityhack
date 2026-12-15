@@ -130,7 +130,7 @@ export function LandingView() {
           </dl>
         </section>
 
-        <section id="doctors" className="scroll-mt-24 border-t border-border">
+        <section id="doctors" className="scroll-mt-36 border-t border-border md:scroll-mt-24">
           <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
             <h2 className="max-w-xl font-display text-3xl font-medium tracking-tight md:text-5xl">
               Three doctors. The visits already on the book.
@@ -205,7 +205,7 @@ export function LandingView() {
           </div>
         </section>
 
-        <section id="confirm" className="scroll-mt-24 bg-foreground text-background">
+        <section id="confirm" className="scroll-mt-36 bg-foreground text-background md:scroll-mt-24">
           <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 md:px-8 md:py-24 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <h2 className="max-w-lg font-display text-3xl font-medium tracking-tight md:text-5xl">
@@ -251,7 +251,7 @@ export function LandingView() {
           </div>
         </section>
 
-        <section id="desks" className="scroll-mt-24">
+        <section id="desks" className="scroll-mt-36 md:scroll-mt-24">
           <div className="mx-auto grid max-w-6xl lg:grid-cols-12">
             <div className="border-b border-border px-4 py-16 md:px-8 md:py-24 lg:col-span-7 lg:border-r lg:border-b-0">
               <p className="text-sm font-semibold text-primary">Patients</p>
