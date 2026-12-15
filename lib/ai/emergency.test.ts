@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EMERGENCY_GUIDANCE } from "./emergency.ts";
+import { EMERGENCY_GUIDANCE } from "./emergency";
 
 test("emergency guidance directs the patient to 1122 and does not offer a booking", () => {
   assert.match(EMERGENCY_GUIDANCE, /1122/);

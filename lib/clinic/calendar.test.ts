@@ -4,7 +4,7 @@ import {
   formatClinicDate,
   isClinicClosed,
   resolveClinicDate,
-} from "./calendar.ts";
+} from "./calendar";
 
 const TODAY = "2026-12-15";
 

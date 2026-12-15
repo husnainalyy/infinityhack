@@ -40,6 +40,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --radius-lg: var(--radius);
 }
 

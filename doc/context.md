@@ -82,10 +82,10 @@ Both developers must agree on database schemas and API contracts before implemen
 
 | Layer          | Technology                | Status  |
 | -------------- | ------------------------- | ------- |
-| Frontend       | Next.js                   | Planned |
-| Language       | TypeScript                | Planned |
-| Styling        | Tailwind CSS              | Planned |
-| UI Components  | shadcn/ui                 | Planned |
+| Frontend       | Next.js 16                | Configured locally |
+| Language       | TypeScript                | Configured locally |
+| Styling        | Tailwind CSS 4            | Configured locally |
+| UI Components  | shadcn/ui                 | Configured locally |
 | Authentication | Supabase Auth             | Planned |
 | Google Login   | Google OAuth              | Planned |
 | Database       | Supabase PostgreSQL       | Planned |
@@ -95,7 +95,7 @@ Both developers must agree on database schemas and API contracts before implemen
 | Email          | Supabase Auth Email       | Planned |
 | Payments       | Stripe                    | Future  |
 | Deployment     | Vercel                    | Planned |
-| Validation     | Zod                       | Planned |
+| Validation     | Zod                       | Configured locally |
 
 Update the status as each integration becomes operational.
 
@@ -197,17 +197,17 @@ Do not mark something as completed just because code has been generated.
 
 ## Phase 1 — Project Foundation
 
-- [ ] Inspect repository structure.
-- [ ] Confirm Next.js setup.
-- [ ] Configure TypeScript.
-- [ ] Configure Tailwind CSS.
-- [ ] Configure shadcn/ui.
-- [ ] Install required dependencies.
-- [ ] Configure Supabase clients.
-- [ ] Create environment variable example.
-- [ ] Configure application layout.
-- [ ] Establish shared types.
-- [ ] Establish error-handling conventions.
+- [x] Inspect repository structure.
+- [x] Confirm Next.js setup.
+- [x] Configure TypeScript.
+- [x] Configure Tailwind CSS.
+- [x] Configure shadcn/ui.
+- [x] Install required dependencies.
+- [x] Configure Supabase clients.
+- [x] Create environment variable example.
+- [x] Configure application layout.
+- [x] Establish shared types.
+- [x] Establish error-handling conventions.
 
 ## Phase 2 — Database and Supabase
 
@@ -496,6 +496,8 @@ Record important decisions here.
 | 15 Dec 2026 | RAG only for clinic knowledge                | Live availability requires SQL |
 | 15 Dec 2026 | Confirmation before appointment mutations    | Prevent unintended changes     |
 | 15 Dec 2026 | Stripe deferred                              | Not required for clinic MVP    |
+| 15 Dec 2026 | Landing and future UI follow `doc/design.md` | Keep the teal and navy tokens  |
+| 15 Dec 2026 | One appointment service module for chat, voice, and reception | Stops a second booking engine |
 
 Add new decisions instead of silently changing the architecture.
 
@@ -503,17 +505,23 @@ Add new decisions instead of silently changing the architecture.
 
 # 14. Current Development State
 
-**Overall status:** Planning / initial implementation pending verification.
+**Overall status:** Phase 1 foundation is in the repo and verified locally. Supabase is not connected.
 
-**Current phase:** Phase 1 — Project Foundation.
+**Current phase:** Phase 2 — Database and Supabase.
 
-**Last completed task:** None verified.
+**Last completed task:** Project foundation (Next.js app, shared types, Supabase client utilities, screen shells, API contracts).
 
-**Current task:** Inspect the repository and establish the existing architecture.
+**Current task:** Create the Supabase project and apply `supabase/migrations/20261215100000_init.sql`.
 
-**Next task:** Configure the project foundation and Supabase connection.
+**Next task:** Seed the five demo accounts and the three opening appointments with `npm run seed`.
 
-**Current known limitations:** No implementation status has yet been verified.
+**Current known limitations:**
+
+- No Supabase project is linked, so login, appointments, and demo reset cannot succeed yet.
+- Appointment service functions validate input and then return `NOT_IMPLEMENTED`.
+- Chat, voice, and reception data screens are shells. They do not read or write appointments.
+- Google sign-in and the Vapi webhook are refused until their credentials and the real integrations exist.
+- The migration and seed script have not been applied to a database.
 
 ---
 
@@ -523,18 +531,19 @@ Whenever you start a development session:
 
 1. Read `doc/requirement.md`.
 2. Read `doc/context.md`.
-3. Inspect the existing repository.
-4. Identify the current development phase.
-5. Inspect existing implementations before writing code.
-6. Identify incomplete functionality.
-7. Work on the next logical task.
-8. Do not duplicate existing working code.
-9. Test your implementation.
-10. Update `doc/context.md`.
-11. Report exactly what was implemented.
-12. Report what remains incomplete.
-13. Identify any blockers.
-14. Give the next recommended task.
+3. Read `doc/design.md` before any UI, layout, or styling work.
+4. Inspect the existing repository.
+5. Identify the current development phase.
+6. Inspect existing implementations before writing code.
+7. Identify incomplete functionality.
+8. Work on the next logical task.
+9. Do not duplicate existing working code.
+10. Test your implementation.
+11. Update `doc/context.md`.
+12. Report exactly what was implemented.
+13. Report what remains incomplete.
+14. Identify any blockers.
+15. Give the next recommended task.
 
 At the end of every task, provide:
 

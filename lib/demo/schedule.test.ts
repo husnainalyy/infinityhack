@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isClinicClosed } from "../clinic/calendar.ts";
-import { DEMO_APPOINTMENTS, DOCTORS } from "./dataset.ts";
-import { doctorWorksOn, isSlotInsideSchedule } from "./schedule.ts";
+import { isClinicClosed } from "../clinic/calendar";
+import { DEMO_APPOINTMENTS, DOCTORS } from "./dataset";
+import { doctorWorksOn, isSlotInsideSchedule } from "./schedule";
 
 test("seed appointments match each doctor's working day and hours", () => {
   assert.equal(DEMO_APPOINTMENTS.length, 3);

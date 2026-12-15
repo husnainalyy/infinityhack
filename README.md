@@ -2,6 +2,8 @@
 
 Clinic receptionist for ShifaCare Family Clinic. Chat and phone share one appointment service. Supabase is the source of truth.
 
+Product docs: `doc/context.md`, `doc/requirement.md`, `doc/design.md`.
+
 ## Run locally
 
 ```bash
